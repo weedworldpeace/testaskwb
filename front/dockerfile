@@ -1,0 +1,29 @@
+FROM golang:latest as builder
+
+WORKDIR /app
+
+COPY go.mod ./
+
+RUN go mod download
+
+COPY . .
+
+ENV CGO_ENABLED=0
+
+RUN go build -o main ./cmd/main.go 
+
+FROM alpine:latest
+
+RUN apk --no-cache add ca-certificates
+
+RUN apk add --no-cache sed
+
+COPY --from=builder ./app/main ./main
+
+COPY static /static
+
+COPY ./1.sh ./scripts/
+RUN chmod +x ./scripts/1.sh
+
+ENTRYPOINT [ "./scripts/1.sh" ]
+CMD ["./main"]
